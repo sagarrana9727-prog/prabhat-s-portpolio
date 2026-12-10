@@ -1,0 +1,10 @@
+{
+  "rewrites": [
+    { "source": "/blog", "destination": "/" },
+    { "source": "/blog/", "destination": "/" },
+    { "source": "/gallery-blog", "destination": "/" },
+    { "source": "/gallery-blog/", "destination": "/" },
+    { "source": "/admin", "destination": "/" },
+    { "source": "/admin/", "destination": "/" }
+  ]
+}
