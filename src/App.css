@@ -69,6 +69,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 500; }
   justify-content: space-between;
   gap: 24px;
 }
+.nav-brand-group, .journal-brand-group { display: flex; align-items: center; gap: 12px; }
 .brand { position: relative; z-index: 83; font: 600 1.35rem var(--display); letter-spacing: -.08em; }
 .nav-edition { margin-left: 28px; margin-right: auto; color: var(--muted); font: 11px var(--mono); letter-spacing: .12em; }
 .nav-shortcuts { display: flex; align-items: center; gap: clamp(18px, 2.4vw, 34px); margin-left: auto; }
@@ -704,9 +705,10 @@ footer.site-footer {
 @media (max-width: 680px) {
   :root { --gutter: 20px; }
   html { scroll-padding-top: 66px; }
-  .nav { width: calc(100% - var(--gutter) * 2); height: 64px; }
+  .nav { width: calc(100% - var(--gutter) * 2); height: 64px; gap: 12px; }
+  .nav-controls, .nav-brand-group, .journal-brand-group, .journal-nav-links { gap: 8px; }
   .nav-edition { margin-left: 16px; font-size: 10px; }
-  .journal-nav { height: 64px; gap: 12px; }
+  .journal-nav { height: 64px; gap: 8px; }
   .journal-nav .nav-edition { margin-left: 10px; }
   .journal-nav-links { gap: 12px; }
   .journal-back-link { gap: 6px; font-size: 10px; }
@@ -799,6 +801,8 @@ footer.site-footer {
 @media (max-width: 420px) {
   :root { --gutter: 16px; }
   .nav-edition { display: none; }
+  .nav-controls .theme-toggle-btn span, .journal-nav-links .theme-toggle-btn span { display: none; }
+  .journal-nav-links .journal-back-link:not(:last-child) { display: none; }
   .footer-side { grid-template-columns: 1fr; }
   .footer-bottom { flex-direction: column; align-items: flex-start; }
 }
@@ -828,6 +832,22 @@ footer.site-footer {
 .skip-link:focus { top: 14px; }
 
 .nav-controls { display: flex; align-items: center; gap: 14px; }
+.background-audio { display: none; }
+.background-audio-toggle {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--secondary);
+  transition: border-color .2s ease, color .2s ease, background .2s ease;
+}
+.background-audio-toggle:hover,
+.background-audio-toggle[aria-pressed='true'] { border-color: var(--silver); color: var(--text); background: var(--raised); }
 .theme-toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -1159,6 +1179,7 @@ html[data-theme='light'] .form-success { border-color: #2f7a4d; color: #1f5c37; 
 @media (hover: none), (pointer: coarse) {
   .menu-toggle,
   .theme-toggle-btn,
+  .background-audio-toggle,
   .blog-filter,
   .blog-expand-all,
   .media-filter-tabs button,

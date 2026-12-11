@@ -11,6 +11,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react'
+import { BackgroundAudioToggle } from './BackgroundAudioToggle'
 import { usePortfolio } from '../context/portfolioStore'
 
 const ADMIN_TABS = [
@@ -26,7 +27,7 @@ const getNextSequenceNumber = items => String(
   items.reduce((highest, item) => Math.max(highest, Number.parseInt(item.number, 10) || 0), 0) + 1,
 ).padStart(2, '0')
 
-export function AdminPage({ onNavigate }) {
+export function AdminPage({ onNavigate, backgroundAudioStatus, onToggleBackgroundAudio }) {
   const {
     data,
     theme,
@@ -187,7 +188,10 @@ export function AdminPage({ onNavigate }) {
     <>
       <header className="journal-header">
         <nav className="journal-nav" aria-label="Admin dashboard navigation">
-          <a className="brand" href="/" onClick={event => go(event, '/')}>PRK<span>.</span></a>
+          <div className="journal-brand-group">
+            <a className="brand" href="/" onClick={event => go(event, '/')}>PRK<span>.</span></a>
+            <BackgroundAudioToggle status={backgroundAudioStatus} onToggle={onToggleBackgroundAudio} />
+          </div>
           <span className="nav-edition">ADMIN <i> / </i> CONTENT STUDIO</span>
           <div className="journal-nav-links">
             <button

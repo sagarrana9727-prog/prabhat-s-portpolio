@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import { AdminPage } from './components/AdminPage'
+import { BackgroundAudioToggle } from './components/BackgroundAudioToggle'
 import { ContactForm, GitHubIcon, ResumeModal, SocialLinks, Testimonials } from './components/Extras'
 import GlobalParticleBackground from './components/GlobalParticleBackground'
 import { usePortfolio } from './context/portfolioStore'
@@ -385,7 +386,7 @@ function ThemeToggleButton() {
   )
 }
 
-function Navigation({ menuOpen, setMenuOpen, activeSection, onNavigate }) {
+function Navigation({ menuOpen, setMenuOpen, activeSection, onNavigate, backgroundAudioStatus, onToggleBackgroundAudio }) {
   const { data } = usePortfolio()
   const navItems = getNavItems(data)
   const menuDrawerRef = useRef(null)
@@ -425,9 +426,12 @@ function Navigation({ menuOpen, setMenuOpen, activeSection, onNavigate }) {
   return (
     <header className="nav-wrap">
       <nav className="nav" aria-label="Main navigation">
-        <a className="brand" href="#home" onClick={event => { event.preventDefault(); jump('home') }} aria-label={`${data.siteConfig.name} home`}>
-          {data.siteConfig.brandMark}<span>.</span>
-        </a>
+        <div className="nav-brand-group">
+          <a className="brand" href="#home" onClick={event => { event.preventDefault(); jump('home') }} aria-label={`${data.siteConfig.name} home`}>
+            {data.siteConfig.brandMark}<span>.</span>
+          </a>
+          <BackgroundAudioToggle status={backgroundAudioStatus} onToggle={onToggleBackgroundAudio} />
+        </div>
         <div className="nav-shortcuts" aria-label="Quick links">
           {[['work', 'Work'], ['project', 'Projects'], ['media', 'Media'], ['contact', 'Contact']].map(([id, label]) => (
             <a key={id} href={`#${id}`} aria-current={activeSection === id ? 'location' : undefined} onClick={event => { event.preventDefault(); jump(id) }}>
@@ -1103,7 +1107,7 @@ function MediaViewer({ items, index, onChange, onClose, onMediaError }) {
   )
 }
 
-function BlogPage({ onNavigate }) {
+function BlogPage({ onNavigate, backgroundAudioStatus, onToggleBackgroundAudio }) {
   const { data } = usePortfolio()
   const posts = data.journalPosts
   const topics = ['ALL', ...new Set(posts.map(post => post.topic))]
@@ -1145,7 +1149,10 @@ function BlogPage({ onNavigate }) {
     <>
       <header className="journal-header">
         <nav className="journal-nav" aria-label="Blog navigation">
-          <a className="brand" href="/" onClick={event => go(event, '/')}>PRK<span>.</span></a>
+          <div className="journal-brand-group">
+            <a className="brand" href="/" onClick={event => go(event, '/')}>PRK<span>.</span></a>
+            <BackgroundAudioToggle status={backgroundAudioStatus} onToggle={onToggleBackgroundAudio} />
+          </div>
           <span className="nav-edition">BLOG <i> / </i> FIELD NOTES</span>
           <div className="journal-nav-links">
             <ThemeToggleButton />
@@ -1244,7 +1251,7 @@ function BlogPage({ onNavigate }) {
   )
 }
 
-function GalleryBlogPage({ onNavigate }) {
+function GalleryBlogPage({ onNavigate, backgroundAudioStatus, onToggleBackgroundAudio }) {
   const { data } = usePortfolio()
   const archiveMedia = useArchiveMedia()
   const { media } = archiveMedia
@@ -1257,7 +1264,10 @@ function GalleryBlogPage({ onNavigate }) {
     <>
       <header className="journal-header">
         <nav className="journal-nav" aria-label="Gallery and blog navigation">
-          <a className="brand" href="/" onClick={event => go(event, '/')}>PRK<span>.</span></a>
+          <div className="journal-brand-group">
+            <a className="brand" href="/" onClick={event => go(event, '/')}>PRK<span>.</span></a>
+            <BackgroundAudioToggle status={backgroundAudioStatus} onToggle={onToggleBackgroundAudio} />
+          </div>
           <span className="nav-edition">MEDIA ARCHIVE</span>
           <div className="journal-nav-links">
             <ThemeToggleButton />
@@ -1465,6 +1475,9 @@ function App() {
   const [activeProject, setActiveProject] = useState(null)
   const [resumeOpen, setResumeOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
+  const [backgroundAudioStatus, setBackgroundAudioStatus] = useState('starting')
+  const backgroundAudioRef = useRef(null)
+  const backgroundAudioRequestRef = useRef(0)
   const { data } = usePortfolio()
   const reduceMotion = useReducedMotion()
   const { scrollYProgress } = useScroll()
@@ -1474,6 +1487,55 @@ function App() {
   const closeProject = useCallback(() => setActiveProject(null), [])
   const closeResume = useCallback(() => setResumeOpen(false), [])
   const jumpTop = useCallback(() => document.getElementById('home')?.scrollIntoView({ behavior: 'smooth' }), [])
+
+  const playBackgroundAudio = useCallback(async () => {
+    const audio = backgroundAudioRef.current
+    if (!audio) return
+
+    const requestId = ++backgroundAudioRequestRef.current
+    setBackgroundAudioStatus('starting')
+    try {
+      await audio.play()
+      if (requestId === backgroundAudioRequestRef.current && !audio.paused) {
+        setBackgroundAudioStatus('playing')
+      }
+    } catch (error) {
+      if (requestId !== backgroundAudioRequestRef.current) return
+      if (error?.name === 'NotAllowedError') {
+        setBackgroundAudioStatus('blocked')
+        return
+      }
+      if (error?.name === 'AbortError' && audio.paused) {
+        setBackgroundAudioStatus('off')
+        return
+      }
+      setBackgroundAudioStatus('error')
+      console.error('Background audio could not be played.', error)
+    }
+  }, [])
+
+  const toggleBackgroundAudio = useCallback(() => {
+    const audio = backgroundAudioRef.current
+    if (!audio) return
+    if (!audio.paused) {
+      backgroundAudioRequestRef.current += 1
+      audio.pause()
+      setBackgroundAudioStatus('off')
+      return
+    }
+    void playBackgroundAudio()
+  }, [playBackgroundAudio])
+
+  useEffect(() => {
+    const audio = backgroundAudioRef.current
+    if (!audio) return undefined
+    audio.volume = 0.32
+    void playBackgroundAudio()
+    return () => {
+      backgroundAudioRequestRef.current += 1
+      audio.pause()
+    }
+  }, [playBackgroundAudio])
 
   const navigate = useCallback(targetPath => {
     const normalized = targetPath.replace(/\/+$/, '') || '/'
@@ -1530,6 +1592,14 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <>
+        <audio
+          ref={backgroundAudioRef}
+          className="background-audio"
+          src="/media/background-audio.mp3"
+          loop
+          preload="auto"
+          aria-hidden="true"
+        />
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <motion.div className="progress" style={{ scaleX }} aria-hidden="true" />
         <Loader done={loaded} reduceMotion={reduceMotion} />
@@ -1538,19 +1608,38 @@ function App() {
         <AnimatePresence mode="wait">
           {isAdminPage ? (
             <motion.div className="app-page" key="admin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-              <AdminPage onNavigate={navigate} />
+              <AdminPage
+                onNavigate={navigate}
+                backgroundAudioStatus={backgroundAudioStatus}
+                onToggleBackgroundAudio={toggleBackgroundAudio}
+              />
             </motion.div>
           ) : isBlogPage ? (
             <motion.div className="app-page" key="blog" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-              <BlogPage onNavigate={navigate} />
+              <BlogPage
+                onNavigate={navigate}
+                backgroundAudioStatus={backgroundAudioStatus}
+                onToggleBackgroundAudio={toggleBackgroundAudio}
+              />
             </motion.div>
           ) : isGalleryBlogPage ? (
             <motion.div className="app-page" key="gallery-blog" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-              <GalleryBlogPage onNavigate={navigate} />
+              <GalleryBlogPage
+                onNavigate={navigate}
+                backgroundAudioStatus={backgroundAudioStatus}
+                onToggleBackgroundAudio={toggleBackgroundAudio}
+              />
             </motion.div>
           ) : (
             <motion.div className="app-page" key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-              <Navigation menuOpen={menuOpen} setMenuOpen={setMenuOpen} activeSection={activeSection} onNavigate={navigate} />
+              <Navigation
+                menuOpen={menuOpen}
+                setMenuOpen={setMenuOpen}
+                activeSection={activeSection}
+                onNavigate={navigate}
+                backgroundAudioStatus={backgroundAudioStatus}
+                onToggleBackgroundAudio={toggleBackgroundAudio}
+              />
               <main id="main-content">
                 <FeaturedProject onOpenProject={setActiveProject} />
                 <Hero onOpenResume={() => setResumeOpen(true)} />
