@@ -1537,6 +1537,24 @@ function App() {
     }
   }, [playBackgroundAudio])
 
+  useEffect(() => {
+    if (backgroundAudioStatus !== 'blocked') return undefined
+
+    const resumeOnInteraction = event => {
+      if (event.target instanceof Element && event.target.closest('.background-audio-toggle')) return
+      document.removeEventListener('pointerdown', resumeOnInteraction)
+      document.removeEventListener('keydown', resumeOnInteraction)
+      void playBackgroundAudio()
+    }
+
+    document.addEventListener('pointerdown', resumeOnInteraction)
+    document.addEventListener('keydown', resumeOnInteraction)
+    return () => {
+      document.removeEventListener('pointerdown', resumeOnInteraction)
+      document.removeEventListener('keydown', resumeOnInteraction)
+    }
+  }, [backgroundAudioStatus, playBackgroundAudio])
+
   const navigate = useCallback(targetPath => {
     const normalized = targetPath.replace(/\/+$/, '') || '/'
     setMenuOpen(false)
@@ -1596,6 +1614,7 @@ function App() {
           ref={backgroundAudioRef}
           className="background-audio"
           src="/media/background-audio.mp3"
+          autoPlay
           loop
           preload="auto"
           aria-hidden="true"
