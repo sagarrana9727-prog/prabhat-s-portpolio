@@ -22,6 +22,10 @@ const ADMIN_TABS = [
   ['architecture', 'Backend Schema'],
 ]
 
+const getNextSequenceNumber = items => String(
+  items.reduce((highest, item) => Math.max(highest, Number.parseInt(item.number, 10) || 0), 0) + 1,
+).padStart(2, '0')
+
 export function AdminPage({ onNavigate }) {
   const {
     data,
@@ -55,7 +59,7 @@ export function AdminPage({ onNavigate }) {
   const addProject = event => {
     event.preventDefault()
     if (!newProject.title.trim()) return
-    const nextNumber = String(data.featuredProjects.length + 1).padStart(2, '0')
+    const nextNumber = getNextSequenceNumber(data.featuredProjects)
     updateCollection('featuredProjects', prev => [
       ...prev,
       {
@@ -81,7 +85,7 @@ export function AdminPage({ onNavigate }) {
   const addBlogPost = event => {
     event.preventDefault()
     if (!newPost.title.trim() || !newPost.body.trim()) return
-    const nextNumber = String(data.journalPosts.length + 1).padStart(2, '0')
+    const nextNumber = getNextSequenceNumber(data.journalPosts)
     updateCollection('journalPosts', prev => [
       ...prev,
       {

@@ -209,6 +209,8 @@ export const defaultFeaturedProjects = [
     duration: '2026',
     stack: [],
     highlights: [],
+    previewImage: '/media/pixel-secret-project.png',
+    previewAlt: 'Pixel Secret 2.0 project homepage screenshot',
     liveUrl: 'https://secure-image-message-encode.vercel.app/',
     githubUrl: '',
     hasPhoneStage: false,

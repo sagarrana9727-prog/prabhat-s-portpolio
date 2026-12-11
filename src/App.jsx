@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { AdminPage } from './components/AdminPage'
 import { ContactForm, GitHubIcon, ResumeModal, SocialLinks, Testimonials } from './components/Extras'
+import GlobalParticleBackground from './components/GlobalParticleBackground'
 import { usePortfolio } from './context/portfolioStore'
 import './App.css'
 
@@ -77,13 +78,16 @@ function Reveal({ children, delay = 0, className = '' }) {
   )
 }
 
-function Loader({ done }) {
+function Loader({ done, reduceMotion }) {
   const [percent, setPercent] = useState(0)
   useEffect(() => {
     if (done) return undefined
-    const timer = window.setInterval(() => setPercent(value => Math.min(value + 4, 100)), 38)
+    const timer = window.setInterval(
+      () => setPercent(value => Math.min(value + (reduceMotion ? 100 : 2), 100)),
+      reduceMotion ? 100 : 40,
+    )
     return () => window.clearInterval(timer)
-  }, [done])
+  }, [done, reduceMotion])
 
   return (
     <AnimatePresence>
@@ -105,87 +109,6 @@ function Loader({ done }) {
       )}
     </AnimatePresence>
   )
-}
-
-function ParticleField() {
-  const canvasRef = useRef(null)
-  const reduceMotion = useReducedMotion()
-  const { theme } = usePortfolio()
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const context = canvas?.getContext('2d')
-    if (!canvas || !context) return undefined
-
-    const parent = canvas.parentElement
-    const pointer = { x: -1000, y: -1000 }
-    let width = 0
-    let height = 0
-    let frame = 0
-    let particles = []
-
-    const resize = () => {
-      const bounds = parent.getBoundingClientRect()
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
-      width = bounds.width
-      height = bounds.height
-      canvas.width = Math.round(width * ratio)
-      canvas.height = Math.round(height * ratio)
-      canvas.style.width = `${width}px`
-      canvas.style.height = `${height}px`
-      context.setTransform(ratio, 0, 0, ratio, 0, 0)
-      const count = Math.min(42, Math.max(16, Math.floor(width / 24)))
-      particles = Array.from({ length: count }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        radius: Math.random() * 1.1 + 0.45,
-        speed: Math.random() * 0.18 + 0.04,
-        phase: Math.random() * Math.PI * 2,
-      }))
-    }
-
-    const draw = time => {
-      context.clearRect(0, 0, width, height)
-      const rgb = theme === 'light' ? '22, 24, 29' : '226, 228, 230'
-      particles.forEach(particle => {
-        const dx = particle.x - pointer.x
-        const dy = particle.y - pointer.y
-        const distance = Math.sqrt(dx * dx + dy * dy)
-        if (distance < 110 && distance > 0) {
-          particle.x += (dx / distance) * 0.65
-          particle.y += (dy / distance) * 0.65
-        }
-        if (!reduceMotion) particle.y -= particle.speed
-        if (particle.y < -4) particle.y = height + 4
-        context.beginPath()
-        context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2)
-        context.fillStyle = `rgba(${rgb}, ${0.14 + (Math.sin(time / 1600 + particle.phase) + 1) * 0.07})`
-        context.fill()
-      })
-      if (!reduceMotion) frame = window.requestAnimationFrame(draw)
-    }
-
-    const onPointerMove = event => {
-      const bounds = canvas.getBoundingClientRect()
-      pointer.x = event.clientX - bounds.left
-      pointer.y = event.clientY - bounds.top
-    }
-    const clearPointer = () => { pointer.x = -1000; pointer.y = -1000 }
-
-    resize()
-    frame = window.requestAnimationFrame(draw)
-    window.addEventListener('resize', resize)
-    canvas.addEventListener('pointermove', onPointerMove)
-    canvas.addEventListener('pointerleave', clearPointer)
-    return () => {
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener('resize', resize)
-      canvas.removeEventListener('pointermove', onPointerMove)
-      canvas.removeEventListener('pointerleave', clearPointer)
-    }
-  }, [reduceMotion, theme])
-
-  return <canvas ref={canvasRef} className="particle-field" aria-hidden="true" />
 }
 
 function CustomCursor() {
@@ -309,7 +232,12 @@ function MenuGallery({ className = '', showHeading = true, showFilter = true, ar
   }, [mediaFilter, media, syncActiveSlide])
 
   useEffect(() => {
-    if (media.length < 2 || endIndex < 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    if (
+      media.length < 2
+      || endIndex < 1
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || window.matchMedia('(pointer: coarse)').matches
+    ) return undefined
 
     const intervalId = window.setInterval(() => {
       const section = sectionRef.current
@@ -460,6 +388,7 @@ function ThemeToggleButton() {
 function Navigation({ menuOpen, setMenuOpen, activeSection, onNavigate }) {
   const { data } = usePortfolio()
   const navItems = getNavItems(data)
+  const menuDrawerRef = useRef(null)
   const jump = id => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
     setMenuOpen(false)
@@ -467,6 +396,7 @@ function Navigation({ menuOpen, setMenuOpen, activeSection, onNavigate }) {
 
   useEffect(() => {
     if (!menuOpen) return undefined
+    menuDrawerRef.current.scrollTop = 0
     const previousOverflow = document.body.style.overflow
     const closeOnEscape = event => {
       if (event.key === 'Escape' && !document.querySelector('[aria-modal="true"]')) {
@@ -525,50 +455,56 @@ function Navigation({ menuOpen, setMenuOpen, activeSection, onNavigate }) {
           <motion.div
             id="site-menu"
             className="menu-overlay"
-            initial={{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
-            animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)' }}
-            exit={{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
-            transition={{ duration: 0.52, ease: [0.76, 0, 0.24, 1] }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setMenuOpen(false)}
           >
-            <div className="menu-inner">
-              <div className="menu-grid">
+            <motion.aside
+              ref={menuDrawerRef}
+              className="menu-drawer"
+              aria-label="Site menu"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.42, ease: [0.76, 0, 0.24, 1] }}
+              onClick={event => event.stopPropagation()}
+            >
+              <div className="menu-inner">
                 <div className="menu-links">
                   {navItems.map(([id, label], index) => (
                     <motion.button
                       type="button"
                       key={id}
                       className={activeSection === id ? 'active' : ''}
-                      initial={{ opacity: 0, x: -22 }}
+                      initial={{ opacity: 0, x: 24 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.08 + index * 0.04, duration: 0.32 }}
                       onClick={() => jump(id)}
                     >
                       <span className="menu-label">{label}</span>
-                      <ArrowUpRight size={20} />
                     </motion.button>
                   ))}
                   {routeMenuItems.map(([path, label], offset) => (
                     <motion.a
                       key={path}
-                      className="menu-gallery-page-link"
                       href={path}
                       onClick={event => openRoute(event, path)}
-                      initial={{ opacity: 0, x: -22 }}
+                      initial={{ opacity: 0, x: 24 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.08 + (navItems.length + offset) * 0.04, duration: 0.32 }}
                     >
                       <span className="menu-label">{label}</span>
-                      <ArrowUpRight size={20} />
                     </motion.a>
                   ))}
                 </div>
-                <MenuGallery showFilter={false} />
+                <div className="menu-footer">
+                  <a href={`mailto:${data.siteConfig.email}`}>{data.siteConfig.email.toUpperCase()}</a>
+                  <span>{data.siteConfig.location} <i> / </i> {data.siteConfig.availability}</span>
+                </div>
               </div>
-              <div className="menu-footer">
-                <a href={`mailto:${data.siteConfig.email}`}>{data.siteConfig.email.toUpperCase()}</a>
-                <span>{data.siteConfig.location} <i> / </i> {data.siteConfig.availability}</span>
-              </div>
-            </div>
+            </motion.aside>
           </motion.div>
         )}
       </AnimatePresence>
@@ -595,7 +531,6 @@ function Hero({ onOpenResume }) {
 
   return (
     <section id="home" className="hero section">
-      <ParticleField />
       <div className="hero-content">
         <Reveal><p className="eyebrow"><span /> {siteConfig.eyebrow}</p></Reveal>
         <Reveal delay={0.06}>
@@ -915,6 +850,15 @@ function FeaturedProject({ onOpenProject }) {
               <span className="kicker">{current.category}</span>
               <strong>{current.duration}</strong>
             </div>
+            {(current.previewImage || current.id === 'secure-image-message-encoder') && (
+              <img
+                className="project-spec-preview"
+                src={current.previewImage || '/media/pixel-secret-project.png'}
+                alt={current.previewAlt || 'Pixel Secret 2.0 project homepage screenshot'}
+                loading="lazy"
+                decoding="async"
+              />
+            )}
             <div className="project-spec-meta">
               <div><span className="modal-label">ROLE</span><p>{current.role}</p></div>
               <div><span className="modal-label">CONTEXT</span><p>{current.team}</p></div>
@@ -1522,6 +1466,7 @@ function App() {
   const [resumeOpen, setResumeOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
   const { data } = usePortfolio()
+  const reduceMotion = useReducedMotion()
   const { scrollYProgress } = useScroll()
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 })
 
@@ -1550,9 +1495,9 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoaded(true), 1050)
+    const timer = window.setTimeout(() => setLoaded(true), reduceMotion ? 300 : 2100)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [reduceMotion])
 
   useEffect(() => {
     const desc = document.querySelector('meta[name="description"]')
@@ -1587,31 +1532,32 @@ function App() {
       <>
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <motion.div className="progress" style={{ scaleX }} aria-hidden="true" />
-        <Loader done={loaded} />
+        <Loader done={loaded} reduceMotion={reduceMotion} />
         <CustomCursor />
+        <GlobalParticleBackground introActive={!loaded} />
         <AnimatePresence mode="wait">
           {isAdminPage ? (
-            <motion.div key="admin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+            <motion.div className="app-page" key="admin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
               <AdminPage onNavigate={navigate} />
             </motion.div>
           ) : isBlogPage ? (
-            <motion.div key="blog" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+            <motion.div className="app-page" key="blog" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
               <BlogPage onNavigate={navigate} />
             </motion.div>
           ) : isGalleryBlogPage ? (
-            <motion.div key="gallery-blog" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+            <motion.div className="app-page" key="gallery-blog" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
               <GalleryBlogPage onNavigate={navigate} />
             </motion.div>
           ) : (
-            <motion.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
+            <motion.div className="app-page" key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
               <Navigation menuOpen={menuOpen} setMenuOpen={setMenuOpen} activeSection={activeSection} onNavigate={navigate} />
               <main id="main-content">
+                <FeaturedProject onOpenProject={setActiveProject} />
                 <Hero onOpenResume={() => setResumeOpen(true)} />
                 <Reel />
                 <About />
                 <Experience />
                 <Work onOpen={setCaseStudy} />
-                <FeaturedProject onOpenProject={setActiveProject} />
                 <Skills />
                 <MediaArchive />
                 <Education />
