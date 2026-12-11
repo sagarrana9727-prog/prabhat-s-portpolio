@@ -199,9 +199,9 @@ export function AdminPage({ onNavigate, backgroundAudioStatus, onToggleBackgroun
               className="theme-toggle-btn"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
             >
-              {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-              <span>{theme === 'dark' ? 'LIGHT' : 'DARK'}</span>
+              {theme === 'dark' ? <Sun size={12} /> : <Moon size={12} />}
             </button>
             <a className="journal-back-link" href="/" onClick={event => go(event, '/')}><ArrowLeft size={14} /> VIEW PORTFOLIO</a>
           </div>

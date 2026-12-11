@@ -380,8 +380,7 @@ function ThemeToggleButton() {
       aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
       title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
     >
-      {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-      <span>{theme === 'dark' ? 'LIGHT' : 'DARK'}</span>
+      {theme === 'dark' ? <Sun size={12} /> : <Moon size={12} />}
     </button>
   )
 }
