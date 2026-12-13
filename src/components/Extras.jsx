@@ -69,7 +69,7 @@ export function SocialLinks({ className = '', showPending = true }) {
             >
               <Icon size={14} strokeWidth={1.6} />
               <span>{item.label}</span>
-              <small>ADD URL</small>
+              <small>{item.id === 'phone' ? 'PRIVATE' : 'ADD URL'}</small>
             </span>
           )
         }
@@ -290,7 +290,7 @@ export function ResumeModal({ onClose }) {
             <div className="resume-contact-meta">
               <span>{siteConfig.fullLocation}</span>
               <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
-              <a href={`tel:${siteConfig.phoneHref}`}>{siteConfig.phone}</a>
+              <span>Phone number shared on request</span>
             </div>
           </header>
 

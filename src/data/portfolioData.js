@@ -13,14 +13,12 @@ export const defaultSiteConfig = {
   location: 'RANCHI, INDIA',
   fullLocation: 'Ranchi, Jharkhand, India',
   email: 'sagarrana9727@gmail.com',
-  phone: '+91 62041 99318',
-  phoneHref: '+916204199318',
   resumeUrl: '',
 }
 
 export const defaultSocialLinks = [
   { id: 'email', label: 'Email', handle: 'sagarrana9727@gmail.com', url: 'mailto:sagarrana9727@gmail.com' },
-  { id: 'phone', label: 'Phone', handle: '+91 62041 99318', url: 'tel:+916204199318' },
+  { id: 'phone', label: 'Phone', handle: 'Shared on request', url: '' },
   { id: 'github', label: 'GitHub', handle: 'Add GitHub URL', url: '' },
   { id: 'linkedin', label: 'LinkedIn', handle: 'Add LinkedIn URL', url: '' },
   { id: 'instagram', label: 'Instagram', handle: '@prabhat_rana_19_', url: 'https://www.instagram.com/prabhat_rana_19_/' },

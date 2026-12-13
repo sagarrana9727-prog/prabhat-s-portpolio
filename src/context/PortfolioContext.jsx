@@ -32,6 +32,16 @@ const initialDataset = {
   personalMedia: defaultPersonalMedia,
 }
 
+function keepPhonePrivate(data) {
+  return {
+    ...data,
+    siteConfig: Object.fromEntries(Object.entries(data.siteConfig || {}).filter(([key]) => key !== 'phone' && key !== 'phoneHref')),
+    socialLinks: (data.socialLinks || defaultSocialLinks).map(item => item.id === 'phone'
+      ? { ...item, handle: 'Shared on request', url: '' }
+      : item),
+  }
+}
+
 const previousDefaultWork = {
   'work-01': ['Shopify product management', 'Clean catalogues are the quiet engine of a useful store.', 'Product creation and management across names, descriptions, tags, image ALT text, collections and catalogue organization.'],
   'work-02': ['Shopify app integration', 'Connecting the right app to the right customer moment.', 'Worked with bulk order and offer apps, product rating and review apps, wishlist apps and other app-based functionality.'],
@@ -97,11 +107,11 @@ function loadSavedDataset() {
     let parsed = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object') parsed = {}
     if (!savedData) parsed = migrateLegacyDataset(parsed)
-    return {
+    return keepPhonePrivate({
       ...initialDataset,
       ...parsed,
       siteConfig: { ...defaultSiteConfig, ...(parsed?.siteConfig || {}) },
-    }
+    })
   } catch {
     return initialDataset
   }
@@ -172,11 +182,11 @@ export function PortfolioProvider({ children }) {
     if (!parsed || typeof parsed !== 'object') {
       throw new Error('Invalid JSON structure')
     }
-    setData({
+    setData(keepPhonePrivate({
       ...initialDataset,
       ...parsed,
       siteConfig: { ...defaultSiteConfig, ...(parsed.siteConfig || {}) },
-    })
+    }))
   }, [])
 
   const value = useMemo(

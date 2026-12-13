@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion, useMotionValue, useReducedMotion, useScroll, useSpring } from 'framer-motion'
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -16,7 +16,6 @@ import {
   Menu,
   Moon,
   Network,
-  Phone,
   Play,
   Plus,
   Search,
@@ -113,11 +112,18 @@ function Loader({ done, reduceMotion }) {
 }
 
 function CustomCursor() {
-  const [position, setPosition] = useState({ x: -100, y: -100 })
+  const cursorX = useMotionValue(-100)
+  const cursorY = useMotionValue(-100)
+  const springX = useSpring(cursorX, { damping: 34, stiffness: 440 })
+  const springY = useSpring(cursorY, { damping: 34, stiffness: 440 })
   const [label, setLabel] = useState('')
 
   useEffect(() => {
-    const move = event => setPosition({ x: event.clientX, y: event.clientY })
+    if (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const move = event => {
+      cursorX.set(event.clientX)
+      cursorY.set(event.clientY)
+    }
     const over = event => setLabel(event.target.closest('[data-cursor]')?.dataset.cursor || '')
     const clear = () => setLabel('')
     window.addEventListener('pointermove', move)
@@ -130,13 +136,12 @@ function CustomCursor() {
       document.removeEventListener('pointerover', over)
       document.removeEventListener('pointerleave', clear)
     }
-  }, [])
+  }, [cursorX, cursorY])
 
   return (
     <motion.div
       className={`cursor ${label ? 'cursor-active' : ''}`}
-      animate={{ x: position.x, y: position.y }}
-      transition={{ type: 'spring', damping: 34, stiffness: 440 }}
+      style={{ x: springX, y: springY }}
       aria-hidden="true"
     >
       <span>{label}</span>
@@ -989,7 +994,7 @@ function Contact() {
             <p className="contact-lead">Have an opportunity, Shopify project, or creative idea? Reach out directly or send a structured inquiry.</p>
             <div className="contact-actions">
               <a className="button button-primary" href={`mailto:${email}`}>Email me <Mail size={16} /></a>
-              <a className="button button-outline" href={`tel:${data.siteConfig.phoneHref}`}>Call me <Phone size={16} /></a>
+              <a className="button button-outline" href={`mailto:${email}?subject=${encodeURIComponent('Request a call')}`}>Request a call <Mail size={16} /></a>
             </div>
             <div className="contact-social-block">
               <span className="kicker">SOCIAL &amp; CHANNELS</span>
@@ -1474,7 +1479,7 @@ function App() {
   const [activeProject, setActiveProject] = useState(null)
   const [resumeOpen, setResumeOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
-  const [backgroundAudioStatus, setBackgroundAudioStatus] = useState('starting')
+  const [backgroundAudioStatus, setBackgroundAudioStatus] = useState('off')
   const backgroundAudioRef = useRef(null)
   const backgroundAudioRequestRef = useRef(0)
   const { data } = usePortfolio()
@@ -1529,30 +1534,11 @@ function App() {
     const audio = backgroundAudioRef.current
     if (!audio) return undefined
     audio.volume = 0.32
-    void playBackgroundAudio()
     return () => {
       backgroundAudioRequestRef.current += 1
       audio.pause()
     }
   }, [playBackgroundAudio])
-
-  useEffect(() => {
-    if (backgroundAudioStatus !== 'blocked') return undefined
-
-    const resumeOnInteraction = event => {
-      if (event.target instanceof Element && event.target.closest('.background-audio-toggle')) return
-      document.removeEventListener('pointerdown', resumeOnInteraction)
-      document.removeEventListener('keydown', resumeOnInteraction)
-      void playBackgroundAudio()
-    }
-
-    document.addEventListener('pointerdown', resumeOnInteraction)
-    document.addEventListener('keydown', resumeOnInteraction)
-    return () => {
-      document.removeEventListener('pointerdown', resumeOnInteraction)
-      document.removeEventListener('keydown', resumeOnInteraction)
-    }
-  }, [backgroundAudioStatus, playBackgroundAudio])
 
   const navigate = useCallback(targetPath => {
     const normalized = targetPath.replace(/\/+$/, '') || '/'
@@ -1574,7 +1560,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoaded(true), reduceMotion ? 300 : 2100)
+    const timer = window.setTimeout(() => setLoaded(true), reduceMotion ? 180 : 650)
     return () => window.clearTimeout(timer)
   }, [reduceMotion])
 
@@ -1613,16 +1599,15 @@ function App() {
           ref={backgroundAudioRef}
           className="background-audio"
           src="/media/background-audio.mp3"
-          autoPlay
           loop
-          preload="auto"
+          preload="none"
           aria-hidden="true"
         />
         <a className="skip-link" href="#main-content">Skip to main content</a>
         <motion.div className="progress" style={{ scaleX }} aria-hidden="true" />
         <Loader done={loaded} reduceMotion={reduceMotion} />
         <CustomCursor />
-        <GlobalParticleBackground introActive={!loaded} />
+        <GlobalParticleBackground introActive={!loaded} active={!isAdminPage && !isBlogPage && !isGalleryBlogPage} />
         <AnimatePresence mode="wait">
           {isAdminPage ? (
             <motion.div className="app-page" key="admin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>

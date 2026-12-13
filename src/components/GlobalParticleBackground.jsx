@@ -282,7 +282,7 @@ function createTargets(formation, particles, width, height) {
   })
 }
 
-function GlobalParticleBackground({ introActive = false }) {
+function GlobalParticleBackground({ introActive = false, active = true }) {
   const canvasRef = useRef(null)
   const edgeCanvasRef = useRef(null)
   const introActiveRef = useRef(introActive)
@@ -294,6 +294,7 @@ function GlobalParticleBackground({ introActive = false }) {
   }, [introActive])
 
   useEffect(() => {
+    if (!active) return undefined
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d', { alpha: true })
     const edgeCanvas = edgeCanvasRef.current
@@ -309,6 +310,7 @@ function GlobalParticleBackground({ introActive = false }) {
     let introTargets = []
     let introWasActive = introActiveRef.current && !reducedMotion
     let animationFrame = 0
+    let resizeTimer = 0
     let lastFrameTime = 0
     let elapsed = 0
     let formationStartedAt = 0
@@ -332,9 +334,9 @@ function GlobalParticleBackground({ introActive = false }) {
     const particleCount = () => {
       const mobile = window.matchMedia('(max-width: 680px), (pointer: coarse)').matches
       const hardwareThreads = navigator.hardwareConcurrency || 6
-      const maximum = hardwareThreads <= 2 ? 180 : hardwareThreads <= 4 ? 260 : 360
-      const minimum = 160
-      const density = mobile ? 2500 : 2600
+      const maximum = mobile ? 100 : hardwareThreads <= 2 ? 120 : hardwareThreads <= 4 ? 170 : 220
+      const minimum = mobile ? 64 : 96
+      const density = mobile ? 5600 : 6200
       return Math.max(minimum, Math.min(maximum, Math.round(width * height / density)))
     }
 
@@ -371,7 +373,9 @@ function GlobalParticleBackground({ introActive = false }) {
     const resize = () => {
       width = window.innerWidth
       height = window.innerHeight
-      const ratio = Math.min(window.devicePixelRatio || 1, navigator.hardwareConcurrency <= 2 ? 1 : 1.5)
+      const mobile = window.matchMedia('(max-width: 680px), (pointer: coarse)').matches
+      const hardwareThreads = navigator.hardwareConcurrency || 6
+      const ratio = Math.min(window.devicePixelRatio || 1, mobile || hardwareThreads <= 4 ? 1 : 1.25)
       canvas.width = Math.max(1, Math.round(width * ratio))
       canvas.height = Math.max(1, Math.round(height * ratio))
       canvas.style.width = `${width}px`
@@ -789,6 +793,10 @@ function GlobalParticleBackground({ introActive = false }) {
         animationFrame = 0
         return
       }
+      if (lastFrameTime && now - lastFrameTime < 1000 / 30) {
+        animationFrame = window.requestAnimationFrame(draw)
+        return
+      }
       const delta = lastFrameTime ? Math.min((now - lastFrameTime) / 1000, 0.04) : 1 / 60
       lastFrameTime = now
       elapsed += delta
@@ -974,6 +982,8 @@ function GlobalParticleBackground({ introActive = false }) {
       }
     }
     const onResize = () => {
+      window.clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(() => {
       const now = performance.now()
       edgeStreams = edgeNames.flatMap(edge => [0, 1].map(() => ({
         edge,
@@ -1006,6 +1016,7 @@ function GlobalParticleBackground({ introActive = false }) {
       nextSparkAt = now + randomBetween(500, 1400)
       resize()
       if (reducedMotion) draw(performance.now())
+      }, 100)
     }
     const clearPointer = event => {
       if (event.relatedTarget === null) pointer.active = false
@@ -1035,6 +1046,7 @@ function GlobalParticleBackground({ introActive = false }) {
 
     return () => {
       window.cancelAnimationFrame(animationFrame)
+      window.clearTimeout(resizeTimer)
       window.removeEventListener('resize', onResize)
       window.visualViewport?.removeEventListener('resize', onResize)
       window.removeEventListener('pointermove', onPointerMove)
@@ -1044,7 +1056,9 @@ function GlobalParticleBackground({ introActive = false }) {
       window.removeEventListener('pointerout', clearPointer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
-  }, [reducedMotion, theme])
+  }, [active, reducedMotion, theme])
+
+  if (!active) return null
 
   return (
     <>
